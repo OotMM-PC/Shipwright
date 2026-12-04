@@ -303,6 +303,11 @@ extern "C" Gfx* ResourceMgr_LoadGfxByName(const char* path) {
     return (Gfx*)&res->Instructions[0];
 }
 
+extern "C" size_t ResourceMgr_GetGfxCountByName(const char* path) {
+    auto res = std::static_pointer_cast<Fast::DisplayList>(ResourceMgr_GetResourceByNameHandlingMQ(path));
+    return res->Instructions.size();
+}
+
 extern "C" uint8_t ResourceMgr_FileIsCustomByName(const char* path) {
     auto res = std::static_pointer_cast<Fast::DisplayList>(ResourceMgr_GetResourceByNameHandlingMQ(path));
     return res->GetInitData()->IsCustom;

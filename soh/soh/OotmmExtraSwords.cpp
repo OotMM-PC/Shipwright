@@ -2,10 +2,14 @@
 
 #include "OotmmIpc.h"
 #include "OotmmSession.h"
+#include "ResourceManagerHelpers.h"
 
 #include "soh/Enhancements/game-interactor/GameInteractor.h"
 
 #include <algorithm>
+#include <cstring>
+
+#include <spdlog/spdlog.h>
 
 extern "C" {
 #include "z64.h"
@@ -14,6 +18,8 @@ extern "C" {
 #include "variables.h"
 #include "soh/OotmmCustomItemsPlayer.h"
 #include "objects/object_link_child/object_link_child.h"
+#include "objects/object_link_boy/object_link_boy.h"
+#include "objects/object_custom_equip/object_custom_equip.h"
 
 extern PlayState* gPlayState;
 }
@@ -37,6 +43,75 @@ const char* const kSheathEmpty[] = { "__OTR__objects/mm_obj_link_child/gLinkHuma
                                      "__OTR__objects/mm_obj_link_child/gLinkHumanGildedSwordSheathDL" };
 const char* const kIcons[] = { "__OTR__mm_icon_item_static_yar/gItemIconRazorSwordTex",
                                "__OTR__mm_icon_item_static_yar/gItemIconGildedSwordTex" };
+
+struct InstructionRange {
+    int First;
+    int End;
+    uint8_t FirstOpcode;
+    uint8_t EndOpcode;
+};
+
+struct BackShield {
+    const char* Source;
+    const char* Custom;
+    const char* Plain;
+    int Count;
+    InstructionRange Ranges[3];
+    int RangeCount;
+};
+
+constexpr uint8_t kOpEnd = 0xDF;
+
+const BackShield kBackShields[] = {
+    { dgLinkChildDekuShieldAndSheathNearDL, dgCustomDekuShieldOnBackDL, dgLinkChildDekuShieldWithMatrixDL, 81,
+      { { 3, 21, 0xE3, 0xE2 }, { 24, 36, 0xFA, 0xE3 }, { 41, 44, 0x32, 0xE7 } }, 3 },
+    { dgLinkChildHylianShieldAndSheathNearDL, dgCustomHylianShieldOnChildBackDL,
+      "__OTR__objects/mm_obj_link_child/gLinkHumanHerosShieldWithMtxDL", 79,
+      { { 2, 35, 0xE7, 0xE7 }, { 41, 44, 0x32, 0xE7 } }, 2 },
+    { dgLinkAdultMirrorShieldAndSheathNearDL, dgCustomMirrorShieldOnBackDL,
+      "__OTR__objects/mm_obj_link_child/gLinkHumanMirrorShieldWithMtxDL", 147, { { 65, 113, 0xE7, 0xE7 } }, 1 },
+};
+
+uint8_t Opcode(const Gfx& gfx) {
+    return static_cast<uint8_t>(gfx.words.w0 >> 24);
+}
+
+bool Matches(const Gfx* source, size_t count, const BackShield& shield) {
+    if (count != static_cast<size_t>(shield.Count) || Opcode(source[count - 1]) != kOpEnd) {
+        return false;
+    }
+    for (int i = 0; i < shield.RangeCount; i++) {
+        const InstructionRange& range = shield.Ranges[i];
+        if (Opcode(source[range.First]) != range.FirstOpcode || Opcode(source[range.End]) != range.EndOpcode) {
+            return false;
+        }
+    }
+    return true;
+}
+
+Gfx* BackShieldDList(PlayState* play, const BackShield& back) {
+    if (ResourceMgr_IsAltAssetsEnabled() && ResourceGetIsCustomByName(back.Custom)) {
+        return ResourceMgr_LoadGfxByName(back.Custom);
+    }
+    const Gfx* source = ResourceMgr_LoadGfxByName(back.Source);
+    if (!Matches(source, ResourceMgr_GetGfxCountByName(back.Source), back)) {
+        static bool sWarned[3] = {};
+        if (!sWarned[&back - kBackShields]) {
+            sWarned[&back - kBackShields] = true;
+            SPDLOG_WARN("[OoTMM] {} does not have the expected layout; the plain shield is drawn on the back", back.Source);
+        }
+        return nullptr;
+    }
+    Gfx* list = static_cast<Gfx*>(Graph_Alloc(play->state.gfxCtx, back.Count * sizeof(Gfx)));
+    std::memcpy(list, source, back.Count * sizeof(Gfx));
+    const Gfx noop = gsSPNoOp();
+    for (int i = 0; i < back.RangeCount; i++) {
+        for (int j = back.Ranges[i].First; j < back.Ranges[i].End; j++) {
+            list[j] = noop;
+        }
+    }
+    return list;
+}
 
 int Level() {
     if (!OotmmSession_IsActive()) {
@@ -152,23 +227,16 @@ extern "C" Gfx* OotmmExtraSwords_Sheath(PlayState* play, int32_t shield, int32_t
     }
     const char* parts[2];
     int count = 0;
-    if (shieldOnBack) {
-        switch (shield) {
-            case PLAYER_SHIELD_DEKU:
-                parts[count++] = dgLinkChildDekuShieldWithMatrixDL;
-                break;
-            case PLAYER_SHIELD_HYLIAN:
-                parts[count++] = "__OTR__objects/mm_obj_link_child/gLinkHumanHerosShieldWithMtxDL";
-                break;
-            case PLAYER_SHIELD_MIRROR:
-                parts[count++] = "__OTR__objects/mm_obj_link_child/gLinkHumanMirrorShieldWithMtxDL";
-                break;
-            default:
-                break;
+    Gfx* back = nullptr;
+    if (shieldOnBack && shield >= PLAYER_SHIELD_DEKU && shield <= PLAYER_SHIELD_MIRROR) {
+        const BackShield& shape = kBackShields[shield - PLAYER_SHIELD_DEKU];
+        back = BackShieldDList(play, shape);
+        if (back == nullptr) {
+            parts[count++] = shape.Plain;
         }
     }
     parts[count++] = (swordInHand ? kSheathEmpty : kSheathed)[Level() - 1];
-    return OotmmCustomItems_EquipmentDList(play, nullptr, parts, count);
+    return OotmmCustomItems_EquipmentDList(play, back, parts, count);
 }
 
 extern "C" void OotmmExtraSwords_Init(void) {
