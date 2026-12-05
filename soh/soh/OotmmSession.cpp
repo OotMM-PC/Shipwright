@@ -934,10 +934,78 @@ bool UpdateCrossGameRequest() {
     return false;
 }
 
-void ReportLocation() {
-    if (gPlayState != nullptr && OotmmSession_IsActive()) {
-        OotmmIpc_SendLocation(gPlayState->sceneNum, static_cast<uint16_t>(gSaveContext.entranceIndex));
+int LocationInstance() {
+    switch (gPlayState->sceneNum) {
+        case SCENE_GROTTOS:
+            switch (gPlayState->roomCtx.curRoom.num) {
+                case 0x00:
+                    switch (gSaveContext.respawn[RESPAWN_MODE_RETURN].data & 0x1F) {
+                        case 0x00: return 0x01;
+                        case 0x02: return 0x02;
+                        case 0x03: return 0x03;
+                        case 0x08: return 0x04;
+                        case 0x09: return 0x05;
+                        case 0x0C: return 0x06;
+                        case 0x14: return 0x07;
+                        case 0x17: return 0x08;
+                        case 0x1A: return 0x09;
+                    }
+                    break;
+                case 0x09:
+                    switch (OotmmXflags_LastScene()) {
+                        case SCENE_SACRED_FOREST_MEADOW: return 0x0A;
+                        case SCENE_ZORAS_RIVER: return 0x0B;
+                        case SCENE_GERUDO_VALLEY: return 0x0C;
+                        case SCENE_DESERT_COLOSSUS: return 0x0D;
+                    }
+                    break;
+                case 0x0C:
+                    switch (OotmmXflags_LastScene()) {
+                        case SCENE_LON_LON_RANCH: return 0x0E;
+                        case SCENE_GORON_CITY: return 0x0F;
+                        case SCENE_DEATH_MOUNTAIN_CRATER: return 0x10;
+                        case SCENE_LAKE_HYLIA: return 0x11;
+                    }
+                    break;
+            }
+            break;
+        case SCENE_FAIRYS_FOUNTAIN:
+            switch (OotmmXflags_LastScene()) {
+                case SCENE_SACRED_FOREST_MEADOW: return 0x12;
+                case SCENE_HYRULE_FIELD: return 0x13;
+                case SCENE_ZORAS_RIVER: return 0x14;
+                case SCENE_ZORAS_DOMAIN: return 0x15;
+                case SCENE_GERUDOS_FORTRESS: return 0x16;
+            }
+            break;
+        case SCENE_GREAT_FAIRYS_FOUNTAIN_MAGIC:
+            switch (gPlayState->curSpawn) {
+                case 0: return 0x17;
+                case 1: return 0x18;
+                case 2: return 0x19;
+            }
+            break;
+        case SCENE_GREAT_FAIRYS_FOUNTAIN_SPELLS:
+            switch (gPlayState->curSpawn) {
+                case 0: return 0x1A;
+                case 1: return 0x1B;
+                case 2: return 0x1C;
+            }
+            break;
     }
+    return 0;
+}
+
+void ReportLocation() {
+    if (!OotmmSession_IsActive()) {
+        return;
+    }
+    if (gPlayState == nullptr || gSaveContext.gameMode != GAMEMODE_NORMAL) {
+        OotmmIpc_ClearLocation();
+        return;
+    }
+    OotmmIpc_SendLocation(gPlayState->sceneNum, static_cast<uint16_t>(gSaveContext.entranceIndex),
+                          gPlayState->roomCtx.curRoom.num, LocationInstance());
 }
 
 void UpdateEntranceTransition() {
