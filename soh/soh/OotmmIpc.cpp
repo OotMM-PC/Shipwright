@@ -30,6 +30,8 @@ Ship::GameIpcSettings sSettings;
 Ship::OotmmInventory sInventory;
 uint64_t sSaveRequestId = 0;
 std::optional<uint64_t> sPendingSaveRequest;
+enum class ContinuedSelection { Pending, Confirm, Done };
+ContinuedSelection sContinuedSelection = ContinuedSelection::Pending;
 std::vector<std::pair<std::string, int>> sPendingModelArchives;
 
 void SaveSelectionNotice(const std::string& message) {
@@ -253,12 +255,36 @@ extern "C" int32_t OotmmSession_FileSelectionPending(void) {
     return sPendingSaveRequest.has_value();
 }
 
+extern "C" int32_t OotmmSession_TakeContinuedSelection(int16_t* buttonIndex) {
+    if (sContinuedSelection != ContinuedSelection::Pending || !OotmmSession_IsActive()) {
+        return 0;
+    }
+    sContinuedSelection = ContinuedSelection::Done;
+    const auto& boot = OotmmSession_GetState().GetBootConfig();
+    if (!boot.OpenFileSelect || !boot.ContinueFileSelection || !boot.LogicalSlot || *boot.LogicalSlot > 2) {
+        return 0;
+    }
+    *buttonIndex = static_cast<int16_t>(*boot.LogicalSlot);
+    sContinuedSelection = ContinuedSelection::Confirm;
+    return 1;
+}
+
+extern "C" int32_t OotmmSession_TakeContinuedConfirm(int16_t buttonIndex) {
+    if (sContinuedSelection != ContinuedSelection::Confirm ||
+        OotmmSession_GetState().GetBootConfig().LogicalSlot != static_cast<uint32_t>(buttonIndex)) {
+        return 0;
+    }
+    sContinuedSelection = ContinuedSelection::Done;
+    return 1;
+}
+
 extern "C" int32_t OotmmSession_RequestFileSelection(int32_t slot) {
     if (!OotmmSession_IsActive()) {
         return 1;
     }
     const auto& boot = OotmmSession_GetState().GetBootConfig();
     if (slot >= 0 && slot < 3 && boot.LogicalSlot == static_cast<uint32_t>(slot)) {
+        sContinuedSelection = ContinuedSelection::Done;
         return 1;
     }
     if (slot < 0 || slot > 2 || !boot.LogicalSlot || *boot.LogicalSlot > 2 || boot.SaveId.empty()) {

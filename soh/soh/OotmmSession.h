@@ -19,6 +19,8 @@ void OotmmSession_PatchWeather(struct PlayState* play);
 void OotmmSession_EventFixes(void);
 int32_t OotmmSession_RequestFileSelection(int32_t slot);
 int32_t OotmmSession_FileSelectionPending(void);
+int32_t OotmmSession_TakeContinuedSelection(int16_t* buttonIndex);
+int32_t OotmmSession_TakeContinuedConfirm(int16_t buttonIndex);
 int32_t OotmmSession_RequestFileCopy(int32_t source, int32_t target);
 int32_t OotmmSession_TryBootDirectly(void* gameState);
 void OotmmSession_InitializeNewSave(void);

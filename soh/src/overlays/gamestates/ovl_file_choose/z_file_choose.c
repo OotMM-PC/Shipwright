@@ -362,7 +362,8 @@ void FileChoose_UpdateMainMenu(GameState* thisx) {
     Input* input = &this->state.input[0];
     bool dpad = CVarGetInteger(CVAR_SETTING("DpadInText"), 0);
 
-    if (CHECK_BTN_ALL(input->press.button, BTN_START) || CHECK_BTN_ALL(input->press.button, BTN_A)) {
+    if (OotmmSession_TakeContinuedSelection(&this->buttonIndex) || CHECK_BTN_ALL(input->press.button, BTN_START) ||
+        CHECK_BTN_ALL(input->press.button, BTN_A)) {
         if (this->buttonIndex <= FS_BTN_MAIN_FILE_3) {
             if (!Save_GetSaveMetaInfo(this->buttonIndex)->valid) {
                 Audio_PlaySoundGeneral(NA_SE_SY_FSEL_DECIDE_L, &gSfxDefaultPos, 4, &gSfxDefaultFreqAndVolScale,
@@ -2016,7 +2017,11 @@ void FileChoose_ConfirmFile(GameState* thisx) {
         return;
     }
 
-    if (CHECK_BTN_ALL(input->press.button, BTN_START) || (CHECK_BTN_ALL(input->press.button, BTN_A))) {
+    s32 continued = OotmmSession_TakeContinuedConfirm(this->buttonIndex);
+    if (continued) {
+        this->confirmButtonIndex = FS_BTN_CONFIRM_YES;
+    }
+    if (continued || CHECK_BTN_ALL(input->press.button, BTN_START) || (CHECK_BTN_ALL(input->press.button, BTN_A))) {
         if (this->confirmButtonIndex == FS_BTN_CONFIRM_YES) {
             if (!OotmmSession_RequestFileSelection(this->buttonIndex)) {
                 return;
