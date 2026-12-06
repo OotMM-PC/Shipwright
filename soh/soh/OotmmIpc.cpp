@@ -221,6 +221,10 @@ bool OotmmIpc_SendEntranceTaken(uint32_t source) {
     return sSession.SendEntranceTaken(source);
 }
 
+bool OotmmIpc_SendHintRead(uint32_t stoneKey) {
+    return sSession.SendHintRead(stoneKey);
+}
+
 bool OotmmIpc_SendLocation(int scene, uint32_t entrance, int room, int instance) {
     return sSession.SendLocation({ scene, entrance, room, instance });
 }

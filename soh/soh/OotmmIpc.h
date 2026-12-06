@@ -33,6 +33,7 @@ bool OotmmIpc_TakeRemotePresence(std::vector<Ship::OotmmPlayerPose>& poses,
 bool OotmmIpc_SendCheckCollected(const std::string& checkId, bool present = false);
 bool OotmmIpc_SendRenewalGrant(const std::string& itemId);
 bool OotmmIpc_SendEntranceTaken(uint32_t source);
+bool OotmmIpc_SendHintRead(uint32_t stoneKey);
 bool OotmmIpc_SendLocation(int scene, uint32_t entrance, int room, int instance);
 bool OotmmIpc_ClearLocation();
 bool OotmmIpc_IsCheckPresentationPending(const std::string& checkId);

@@ -1,6 +1,7 @@
 #include "OotmmHints.h"
 
 #include "Enhancements/game-interactor/GameInteractor.h"
+#include "OotmmIpc.h"
 #include "OotmmSession.h"
 #include "OotmmXflags.h"
 #include "soh/util.h"
@@ -115,12 +116,17 @@ void BuildGossipText(uint16_t* textId, bool* loadFromMessageTable) {
     if (stone == nullptr || *textId != stone->textId) {
         return;
     }
-    const std::string hint = OotmmSession_GetState().GetGossipHint(Ship::OotmmGame::Oot, GossipKey(stone));
+    const auto& state = OotmmSession_GetState();
+    const uint32_t key = GossipKey(stone);
+    const std::string hint = state.GetGossipHint(Ship::OotmmGame::Oot, key);
     if (hint.empty()) {
         return;
     }
     stone->textId = kGossipText;
     ShowSentence(*textId, hint, loadFromMessageTable);
+    if (state.HasGossipHint(Ship::OotmmGame::Oot, key)) {
+        OotmmIpc_SendHintRead(key);
+    }
 }
 
 std::string RewardBox(char icon, const std::string& region) {
