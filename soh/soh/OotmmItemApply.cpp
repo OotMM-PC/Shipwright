@@ -1121,8 +1121,9 @@ void ApplyOne(PlayState* play, const std::string& itemId, uint32_t count) {
     }
 }
 
-constexpr u32 kTrapBlockingStates = PLAYER_STATE1_HOOKSHOT_FALLING | PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD |
-                                    PLAYER_STATE1_READY_TO_FIRE | PLAYER_STATE1_GETTING_ITEM | PLAYER_STATE1_ON_HORSE;
+constexpr u32 kTrapBlockingStates = PLAYER_STATE1_HOOKSHOT_FALLING | PLAYER_STATE1_INPUT_DISABLED |
+                                    PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD | PLAYER_STATE1_READY_TO_FIRE |
+                                    PLAYER_STATE1_GETTING_ITEM | PLAYER_STATE1_ON_HORSE;
 
 constexpr f32 kKnockbackLift = 10.0f;
 constexpr f32 kKnockbackFramesPerUnit = 30.0f;
@@ -1161,8 +1162,8 @@ void HurtForTrap(Player* player, s32 response, f32 speed, f32 yVelocity, s16 yaw
     func_80837C0C(gPlayState, player, response, speed, yVelocity, yaw, 20);
 }
 
-constexpr u32 kPvpBlockingStates = PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD | PLAYER_STATE1_GETTING_ITEM |
-                                   PLAYER_STATE1_ON_HORSE | PLAYER_STATE1_IN_CUTSCENE;
+constexpr u32 kPvpBlockingStates = PLAYER_STATE1_INPUT_DISABLED | PLAYER_STATE1_TALKING | PLAYER_STATE1_DEAD |
+                                   PLAYER_STATE1_GETTING_ITEM | PLAYER_STATE1_ON_HORSE | PLAYER_STATE1_IN_CUTSCENE;
 constexpr int kPvpHealthPerDamage = 8;
 constexpr s16 kPvpBurnFrames = 80;
 
