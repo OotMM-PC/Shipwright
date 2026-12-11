@@ -160,6 +160,7 @@ void PumpPresentation() {
     if (Player_InBlockingCsMode(gPlayState, player) ||
         (player->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_GETTING_ITEM |
                                 PLAYER_STATE1_TALKING | PLAYER_STATE1_IN_CUTSCENE)) ||
+        (!sQueue.front().Background && (player->stateFlags2 & PLAYER_STATE2_CRAWLING)) ||
         OotmmItemPresentation_PlayerReceiving(player)) {
         return;
     }
